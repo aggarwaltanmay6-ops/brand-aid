@@ -7,281 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700;900&family=Barlow+Condensed:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-
-  <style>
-    :root {
-      --bg:        #080b12;
-      --surface:   #0d1220;
-      --card:      #111826;
-      --border:    rgba(255,255,255,.07);
-      --gold:      #f5c542;
-      --gold-dim:  #c49a20;
-      --silver:    #b0bec5;
-      --bronze:    #cd7f32;
-      --cyan:      #00e5ff;
-      --green:     #00e676;
-      --red:       #ff1744;
-      --orange:    #ff9800;
-      --text:      #e8ecf4;
-      --muted:     #5a6782;
-      --font-head: 'Bebas Neue', sans-serif;
-      --font-body: 'Barlow', sans-serif;
-      --font-cond: 'Barlow Condensed', sans-serif;
-      --font-mono: 'Courier New', monospace;
-      --r:         12px;
-      --glow-gold: 0 0 20px rgba(245,197,66,.4), 0 0 60px rgba(245,197,66,.15);
-      --glow-cyan: 0 0 20px rgba(0,229,255,.35), 0 0 60px rgba(0,229,255,.1);
-      --drawer-w:  480px;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; overflow-x: hidden; }
-
-    body::before {
-      content: ''; position: fixed; inset: 0; z-index: 0;
-      background:
-        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,229,255,.06) 0%, transparent 60%),
-        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(245,197,66,.05) 0%, transparent 55%),
-        repeating-linear-gradient(90deg, transparent, transparent 79px, rgba(255,255,255,.013) 80px);
-      pointer-events: none;
-    }
-
-    .wrapper { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 0 24px 60px; }
-
-    /* HERO */
-    .hero { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 40px 0 32px; border-bottom: 1px solid var(--border); }
-    .hero-left { display: flex; align-items: center; gap: 20px; }
-    .logo-mark {
-      width: 72px; height: 72px; flex-shrink: 0; border-radius: 16px;
-      background: linear-gradient(135deg, #0d1220 0%, #1a2540 100%);
-      border: 1.5px solid var(--gold-dim); box-shadow: var(--glow-gold);
-      display: grid; place-items: center; font-family: var(--font-head);
-      font-size: 28px; color: var(--gold); letter-spacing: 1px; position: relative; overflow: hidden;
-    }
-    .logo-mark::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(245,197,66,.08), transparent 60%); }
-    .hero-eyebrow { font-family: var(--font-cond); font-size: 11px; font-weight: 600; letter-spacing: 3.5px; text-transform: uppercase; color: var(--cyan); margin-bottom: 4px; }
-    .hero-title { font-family: var(--font-head); font-size: clamp(32px,5vw,56px); line-height: 1; letter-spacing: 2px; color: var(--text); }
-    .hero-title span { color: var(--gold); }
-    .hero-right { display: flex; align-items: center; gap: 14px; }
-    .live-badge { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 40px; background: rgba(0,230,118,.08); border: 1px solid rgba(0,230,118,.25); font-family: var(--font-cond); font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--green); }
-    .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse-dot 1.4s ease-in-out infinite; }
-    @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.7)} }
-    .last-updated { font-family: var(--font-cond); font-size: 12px; color: var(--muted); text-align: right; }
-    .last-updated strong { display: block; color: var(--text); font-size: 14px; }
-
-    /* SETTINGS BUTTON */
-    .btn-settings {
-      width: 44px; height: 44px; border-radius: 11px; background: var(--card);
-      border: 1px solid var(--border); display: grid; place-items: center; cursor: pointer;
-      transition: border-color .25s, background .25s, transform .3s; flex-shrink: 0; position: relative;
-    }
-    .btn-settings:hover { border-color: rgba(0,229,255,.35); background: rgba(0,229,255,.06); transform: rotate(22deg); }
-    .btn-settings svg { width: 19px; height: 19px; color: var(--muted); transition: color .25s; }
-    .btn-settings:hover svg { color: var(--cyan); }
-    .btn-settings .conn-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); display: none; }
-    .btn-settings.connected .conn-dot { display: block; }
-
-    /* DRAWER OVERLAY */
-    .drawer-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(4,7,14,.75); backdrop-filter: blur(4px); opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
-    .drawer-overlay.open { opacity: 1; visibility: visible; }
-
-    /* DRAWER */
-    .drawer {
-      position: fixed; top: 0; right: 0; bottom: 0; z-index: 201;
-      width: var(--drawer-w); max-width: 100vw;
-      background: #0a0e1a; border-left: 1px solid rgba(0,229,255,.12);
-      box-shadow: -20px 0 60px rgba(0,0,0,.7);
-      display: flex; flex-direction: column;
-      transform: translateX(100%); transition: transform .4s cubic-bezier(.4,0,.2,1); overflow: hidden;
-    }
-    .drawer.open { transform: translateX(0); }
-    .drawer::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg,transparent,var(--cyan),transparent); }
-
-    .drawer-header { display: flex; align-items: center; justify-content: space-between; padding: 28px 28px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-    .drawer-eyebrow { font-family: var(--font-cond); font-size: 10px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--cyan); margin-bottom: 4px; }
-    .drawer-title { font-family: var(--font-head); font-size: 26px; letter-spacing: 2px; color: var(--text); }
-    .btn-close { width: 36px; height: 36px; border-radius: 8px; cursor: pointer; background: rgba(255,255,255,.05); border: 1px solid var(--border); display: grid; place-items: center; transition: background .2s, border-color .2s; }
-    .btn-close:hover { background: rgba(255,23,68,.1); border-color: rgba(255,23,68,.3); }
-    .btn-close svg { width: 16px; height: 16px; color: var(--muted); }
-    .btn-close:hover svg { color: var(--red); }
-
-    .drawer-body { flex: 1; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 28px; }
-    .drawer-body::-webkit-scrollbar { width: 4px; }
-    .drawer-body::-webkit-scrollbar-track { background: transparent; }
-    .drawer-body::-webkit-scrollbar-thumb { background: #1e2a3a; border-radius: 2px; }
-
-    /* SECTION HEADER */
-    .d-section-title { font-family: var(--font-cond); font-size: 10px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
-    .d-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-
-    /* STATUS BADGE */
-    .conn-status { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 20px; font-family: var(--font-cond); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 16px; transition: all .3s; }
-    .conn-status.mock    { color: var(--orange); background: rgba(255,152,0,.1);  border: 1px solid rgba(255,152,0,.25); }
-    .conn-status.ok      { color: var(--green);  background: rgba(0,230,118,.1);  border: 1px solid rgba(0,230,118,.25); }
-    .conn-status.error   { color: var(--red);    background: rgba(255,23,68,.1);  border: 1px solid rgba(255,23,68,.25); }
-    .conn-status.testing { color: var(--cyan);   background: rgba(0,229,255,.1);  border: 1px solid rgba(0,229,255,.25); }
-    .conn-status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .conn-status.testing .conn-status-dot { animation: pulse-dot .8s infinite; }
-
-    /* INPUTS */
-    .d-input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-family: var(--font-body); font-size: 13px; outline: none; transition: border-color .2s, box-shadow .2s; margin-bottom: 10px; }
-    .d-input:focus { border-color: rgba(0,229,255,.4); box-shadow: 0 0 0 3px rgba(0,229,255,.07); }
-    .d-input::placeholder { color: var(--muted); }
-    .d-hint { font-family: var(--font-cond); font-size: 11px; color: var(--muted); line-height: 1.6; }
-    .d-hint a { color: var(--cyan); text-decoration: none; }
-    .d-hint a:hover { text-decoration: underline; }
-
-    /* BUTTONS */
-    .btn-row { display: flex; gap: 10px; margin-top: 14px; }
-    .d-btn { flex: 1; padding: 11px 16px; border-radius: 9px; border: none; cursor: pointer; font-family: var(--font-cond); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; transition: opacity .2s, transform .15s; }
-    .d-btn:hover { opacity: .85; transform: translateY(-1px); }
-    .d-btn:active { transform: translateY(0); }
-    .d-btn.primary   { background: var(--cyan); color: #080b12; }
-    .d-btn.secondary { background: rgba(255,255,255,.06); border: 1px solid var(--border); color: var(--text); }
-    .d-btn.danger    { background: rgba(255,23,68,.1); border: 1px solid rgba(255,23,68,.25); color: var(--red); }
-    .d-btn:disabled  { opacity: .4; cursor: not-allowed; transform: none; }
-
-    /* RANGE */
-    .d-range-wrap { display: flex; align-items: center; gap: 14px; }
-    .d-range { flex: 1; -webkit-appearance: none; height: 4px; background: rgba(255,255,255,.08); border-radius: 4px; outline: none; }
-    .d-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px rgba(0,229,255,.5); cursor: pointer; }
-    .d-range-val { font-family: var(--font-head); font-size: 20px; color: var(--cyan); min-width: 48px; text-align: right; }
-
-    /* TOGGLE */
-    .d-toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
-    .d-toggle-label { font-family: var(--font-cond); font-size: 14px; font-weight: 600; color: var(--text); }
-    .d-toggle-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .toggle-switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
-    .toggle-switch input { opacity: 0; width: 0; height: 0; }
-    .toggle-knob { position: absolute; inset: 0; cursor: pointer; background: rgba(255,255,255,.1); border-radius: 24px; border: 1px solid var(--border); transition: background .3s; }
-    .toggle-knob::before { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); top: 3px; left: 3px; transition: transform .3s, background .3s; }
-    .toggle-switch input:checked + .toggle-knob { background: rgba(0,229,255,.2); border-color: rgba(0,229,255,.3); }
-    .toggle-switch input:checked + .toggle-knob::before { transform: translateX(18px); background: var(--cyan); }
-
-    /* GAS BADGES */
-    .gas-badge { display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:20px; font-family:var(--font-cond); font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; background:rgba(124,131,253,.1); border:1px solid rgba(124,131,253,.25); color:#7c83fd; }
-    .gas-badge-public { background:rgba(0,230,118,.08); border-color:rgba(0,230,118,.2); color:var(--green); }
-
-    /* GAS STEPS */
-    .gas-steps { display:flex; flex-direction:column; gap:0; margin-bottom:20px; }
-    .gas-step { display:flex; gap:14px; align-items:flex-start; padding:14px 0; border-bottom:1px solid var(--border); }
-    .gas-step:last-child { border-bottom:none; }
-    .gas-step-num { width:28px; height:28px; flex-shrink:0; border-radius:50%; background:rgba(0,229,255,.1); border:1px solid rgba(0,229,255,.25); display:grid; place-items:center; font-family:var(--font-head); font-size:15px; color:var(--cyan); }
-    .gas-step-title { font-family:var(--font-cond); font-size:14px; font-weight:700; color:var(--text); margin-bottom:3px; }
-    .gas-step-desc { font-family:var(--font-body); font-size:12px; color:var(--muted); line-height:1.55; }
-    .gas-step-desc strong { color:var(--text); }
-    .gas-step-desc em { color:var(--cyan); font-style:normal; }
-
-    /* SCRIPT VIEWER */
-    .script-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-    .script-tab { padding: 7px 14px; border-radius: 7px; cursor: pointer; font-family: var(--font-cond); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; background: transparent; border: 1px solid var(--border); color: var(--muted); transition: all .2s; }
-    .script-tab.active { background: rgba(0,229,255,.1); border-color: rgba(0,229,255,.3); color: var(--cyan); }
-    .script-box { position: relative; background: #060a10; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-    .script-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,.02); }
-    .script-lang { font-family: var(--font-cond); font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
-    .btn-copy { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 5px 12px; border-radius: 6px; background: rgba(0,229,255,.07); border: 1px solid rgba(0,229,255,.2); font-family: var(--font-cond); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--cyan); transition: all .2s; }
-    .btn-copy:hover { background: rgba(0,229,255,.14); }
-    .btn-copy.copied { color: var(--green); border-color: rgba(0,230,118,.3); background: rgba(0,230,118,.07); }
-    .btn-copy svg { width: 12px; height: 12px; }
-    .script-pre { padding: 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.9; color: #7a95b5; white-space: pre; max-height: 300px; overflow-y: auto; }
-    .script-pre::-webkit-scrollbar { width: 4px; height: 4px; }
-    .script-pre::-webkit-scrollbar-track { background: transparent; }
-    .script-pre::-webkit-scrollbar-thumb { background: #1e2a3a; border-radius: 2px; }
-
-    /* MAIN SECTION LABEL */
-    .section-label { font-family: var(--font-cond); font-size: 11px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); margin: 40px 0 20px; display: flex; align-items: center; gap: 14px; }
-    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-
-    /* PODIUM */
-    .podium-wrap { display: flex; align-items: flex-end; justify-content: center; gap: 16px; padding: 20px 0 10px; }
-    .podium-card { flex: 1; max-width: 300px; border-radius: var(--r); padding: 28px 20px 24px; text-align: center; position: relative; transition: transform .4s cubic-bezier(.34,1.56,.64,1); cursor: default; }
-    .podium-card:hover { transform: translateY(-6px) !important; }
-    .podium-card.rank-1 { max-width: 340px; padding: 36px 24px 32px; background: linear-gradient(160deg,#1c1a0e 0%,#141208 100%); border: 1.5px solid rgba(245,197,66,.4); box-shadow: var(--glow-gold),inset 0 1px 0 rgba(245,197,66,.15); z-index: 2; }
-    .podium-card.rank-2 { background: linear-gradient(160deg,#131820 0%,#0e131a 100%); border: 1px solid rgba(176,190,197,.2); box-shadow: 0 0 30px rgba(176,190,197,.08); transform: translateY(20px); }
-    .podium-card.rank-3 { background: linear-gradient(160deg,#16100a 0%,#110e08 100%); border: 1px solid rgba(205,127,50,.2); box-shadow: 0 0 30px rgba(205,127,50,.08); transform: translateY(36px); }
-    .podium-crown { font-size: 32px; margin-bottom: 12px; display: block; filter: drop-shadow(0 0 10px rgba(245,197,66,.6)); animation: float-crown 3s ease-in-out infinite; }
-    @keyframes float-crown { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
-    .podium-rank-num { font-family: var(--font-head); font-size: 13px; letter-spacing: 3px; margin-bottom: 10px; }
-    .rank-1 .podium-rank-num{color:var(--gold)} .rank-2 .podium-rank-num{color:var(--silver)} .rank-3 .podium-rank-num{color:var(--bronze)}
-    .podium-team { font-family: var(--font-head); font-size: clamp(26px,4vw,40px); letter-spacing: 2px; line-height: 1; margin-bottom: 8px; color: var(--text); }
-    .podium-score { font-family: var(--font-cond); font-weight: 900; font-size: clamp(36px,5vw,52px); line-height: 1; margin-bottom: 4px; }
-    .rank-1 .podium-score{color:var(--gold);text-shadow:var(--glow-gold)} .rank-2 .podium-score{color:var(--silver)} .rank-3 .podium-score{color:var(--bronze)}
-    .podium-pts-label { font-family: var(--font-cond); font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
-    .podium-bar-wrap { height: 4px; background: rgba(255,255,255,.07); border-radius: 4px; overflow: hidden; }
-    .podium-bar { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(.4,0,.2,1); }
-    .rank-1 .podium-bar{background:linear-gradient(90deg,var(--gold-dim),var(--gold))} .rank-2 .podium-bar{background:linear-gradient(90deg,#78909c,var(--silver))} .rank-3 .podium-bar{background:linear-gradient(90deg,#8b5a1a,var(--bronze))}
-    .rank-1::before { content:''; position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(245,197,66,.04),transparent); animation:shimmer 3.5s infinite; border-radius:var(--r); }
-    @keyframes shimmer{0%{left:-100%}100%{left:160%}}
-
-    /* LEADERBOARD */
-    .lb-table { display: flex; flex-direction: column; gap: 8px; }
-    .lb-row { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 16px; padding: 14px 20px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r); position: relative; overflow: hidden; transition: transform .35s cubic-bezier(.4,0,.2,1), opacity .35s, border-color .3s; }
-    .lb-row:hover { border-color: rgba(0,229,255,.2); transform: translateX(4px); }
-    .lb-row::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--cyan); border-radius:0 2px 2px 0; opacity:0; transition:opacity .3s; }
-    .lb-row:hover::before { opacity:1; }
-    .lb-rank { font-family:var(--font-head); font-size:22px; letter-spacing:1px; color:var(--muted); text-align:center; }
-    .lb-info { min-width:0; }
-    .lb-team { font-family:var(--font-cond); font-size:18px; font-weight:700; letter-spacing:1px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:6px; }
-    .lb-progress-wrap { height:3px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; }
-    .lb-progress-bar { height:100%; border-radius:3px; background:linear-gradient(90deg,rgba(0,229,255,.4),var(--cyan)); transition:width 1s cubic-bezier(.4,0,.2,1); }
-    .lb-score-wrap { text-align:right; }
-    .lb-score { font-family:var(--font-cond); font-size:26px; font-weight:900; color:var(--cyan); line-height:1; }
-    .lb-pts-lbl { font-family:var(--font-cond); font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
-    .lb-change { position:absolute; right:70px; top:50%; transform:translateY(-50%); font-family:var(--font-cond); font-size:11px; font-weight:700; letter-spacing:1px; padding:2px 7px; border-radius:4px; }
-    .lb-change.up{color:var(--green);background:rgba(0,230,118,.1)} .lb-change.down{color:var(--red);background:rgba(255,23,68,.1)} .lb-change.same{display:none}
-    .lb-row.entering { animation: row-enter .5s cubic-bezier(.34,1.56,.64,1) forwards; }
-    @keyframes row-enter{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
-
-    /* BOTTOM */
-    .bottom-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
-    .panel-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 28px; }
-    .panel-title { font-family: var(--font-cond); font-size: 11px; font-weight: 700; letter-spacing: 3.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 24px; }
-    .chart-wrap { position: relative; height: 240px; }
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .stat-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .stat-val { font-family: var(--font-head); font-size: 34px; letter-spacing: 1px; line-height: 1; color: var(--gold); margin-bottom: 4px; }
-    .stat-lbl { font-family: var(--font-cond); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
-
-    /* TICKER */
-    .ticker-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 0; overflow: hidden; white-space: nowrap; }
-    .ticker-inner { display: inline-flex; gap: 60px; animation: ticker-scroll 28s linear infinite; }
-    @keyframes ticker-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-    .ticker-item { font-family: var(--font-cond); font-size: 13px; font-weight: 600; letter-spacing: 1.5px; color: var(--muted); }
-    .ticker-item span { color: var(--gold); margin-left: 8px; }
-
-    /* LOADING */
-    .loading-overlay { position: fixed; inset: 0; z-index: 300; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; transition: opacity .6s ease, visibility .6s ease; }
-    .loading-overlay.hidden { opacity: 0; visibility: hidden; }
-    .loading-logo { font-family: var(--font-head); font-size: 42px; letter-spacing: 3px; color: var(--gold); text-shadow: var(--glow-gold); }
-    .loading-bar-wrap { width: 260px; height: 3px; background: rgba(255,255,255,.08); border-radius: 3px; overflow: hidden; }
-    .loading-bar { height: 100%; background: linear-gradient(90deg,var(--gold-dim),var(--gold)); border-radius: 3px; animation: loading-fill .8s cubic-bezier(.4,0,.2,1) forwards; }
-    @keyframes loading-fill{from{width:0}to{width:100%}}
-    .loading-sub { font-family: var(--font-cond); font-size: 12px; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); animation: blink 1.2s infinite; }
-    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: #1e2a3a; border-radius: 3px; }
-
-    /* TOAST */
-    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); z-index: 400; opacity: 0; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px 24px; font-family: var(--font-cond); font-size: 14px; font-weight: 600; letter-spacing: 1px; box-shadow: 0 8px 32px rgba(0,0,0,.5); transition: opacity .3s, transform .3s; pointer-events: none; white-space: nowrap; }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast.success { border-color: rgba(0,230,118,.3); color: var(--green); }
-    .toast.error   { border-color: rgba(255,23,68,.3);  color: var(--red); }
-    .toast.info    { border-color: rgba(0,229,255,.3);  color: var(--cyan); }
-
-    @media(max-width:900px){.bottom-panel{grid-template-columns:1fr}}
-    @media(max-width:700px){
-      .hero{flex-direction:column;align-items:flex-start;gap:16px}
-      .podium-wrap{flex-direction:column;align-items:center}
-      .podium-card,.podium-card.rank-1,.podium-card.rank-2,.podium-card.rank-3{max-width:100%;width:100%;transform:none!important}
-      .lb-row{grid-template-columns:44px 1fr auto;gap:10px;padding:12px 14px}
-      .drawer{width:100vw}
-    }
-  </style>
 </head>
 <body>
 
@@ -291,25 +19,29 @@
   <div class="loading-sub">Loading Live Data…</div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" aria-live="polite"></div>
 
-<div class="ticker-bar"><div class="ticker-inner" id="tickerInner"></div></div>
+<div class="ticker-bar" role="marquee"><div class="ticker-inner" id="tickerInner"></div></div>
 
 <div class="wrapper">
   <header class="hero">
     <div class="hero-left">
-      <div class="logo-mark">G</div>
+      <div class="logo-mark" aria-hidden="true">G</div>
       <div class="hero-text">
         <div class="hero-eyebrow">Genesis University · Live Event</div>
         <h1 class="hero-title"><span>Brand Aid</span> 2026</h1>
       </div>
     </div>
     <div class="hero-right">
-      <div class="live-badge"><span class="live-dot"></span>Live</div>
-      <div class="last-updated"><strong id="refreshTimer">—</strong>Next refresh</div>
-      <button class="btn-settings" id="btnSettings" title="Open Settings" onclick="openDrawer()">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+      <div class="live-badge"><span class="live-dot" aria-hidden="true"></span>Live</div>
+      <div class="last-updated" aria-live="polite">
+        <strong id="refreshTimer">—</strong>
+        Next refresh
+        <div id="lastSyncTime" style="font-size: 10px; opacity: 0.8; margin-top: 2px;"></div>
+      </div>
+      <button class="btn-settings" id="btnSettings" title="Open Settings" onclick="openDrawer()" aria-label="Open Settings">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
         </svg>
         <span class="conn-dot"></span>
@@ -317,37 +49,54 @@
     </div>
   </header>
 
-  <div class="section-label">Top Performers</div>
-  <div class="podium-wrap" id="podium"></div>
+  <main>
+    <section aria-labelledby="podium-label">
+      <div class="section-label-container">
+        <div id="podium-label" class="section-label">Top Performers</div>
+      </div>
+      <div class="podium-wrap" id="podium"></div>
+    </section>
 
-  <div class="section-label" style="margin-top:60px;">Full Rankings</div>
-  <div class="lb-table" id="lbTable"></div>
+    <section aria-labelledby="rankings-label">
+      <div class="section-header-row">
+        <div id="rankings-label" class="section-label">Full Rankings</div>
+        <div class="search-wrap">
+          <input type="text" id="teamSearch" placeholder="Search team..." aria-label="Search teams" />
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+      </div>
+      <div class="lb-table" id="lbTable"></div>
+    </section>
 
-  <div class="bottom-panel">
-    <div class="panel-card">
-      <div class="panel-title">Points Distribution</div>
-      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
-    </div>
-    <div class="panel-card">
-      <div class="panel-title">Event Stats</div>
-      <div class="stats-grid" id="statsGrid"></div>
-    </div>
-  </div>
+    <section aria-labelledby="analytics-label" class="bottom-panel">
+      <h2 id="analytics-label" class="sr-only">Analytics and Stats</h2>
+      <div class="panel-card">
+        <div class="panel-title">Points Distribution</div>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-title">Event Stats</div>
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+    </section>
+  </main>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
 <!--  SETTINGS DRAWER                                          -->
 <!-- ══════════════════════════════════════════════════════════ -->
 <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
-<div class="drawer" id="drawer">
+<aside class="drawer" id="drawer" role="dialog" aria-labelledby="drawer-title">
 
   <div class="drawer-header">
     <div>
       <div class="drawer-eyebrow">Leaderboard Configuration</div>
-      <div class="drawer-title">Settings</div>
+      <h2 class="drawer-title" id="drawer-title">Settings</h2>
     </div>
-    <button class="btn-close" onclick="closeDrawer()">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <button class="btn-close" onclick="closeDrawer()" aria-label="Close Settings">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
       </svg>
     </button>
@@ -356,13 +105,13 @@
   <div class="drawer-body">
 
     <!-- ── DATA SOURCE ── -->
-    <div>
+    <section>
       <div class="d-section-title">Data Source</div>
       <div class="conn-status mock" id="connStatus">
         <span class="conn-status-dot"></span>
         <span id="connStatusText">Using mock data</span>
       </div>
-      <label style="display:block;font-family:var(--font-cond);font-size:12px;font-weight:600;letter-spacing:1px;color:var(--muted);margin-bottom:8px;">Google Sheet CSV URL</label>
+      <label for="sheetUrl" style="display:block;font-family:var(--font-cond);font-size:12px;font-weight:600;letter-spacing:1px;color:var(--muted);margin-bottom:8px;">Google Sheet CSV URL</label>
       <input class="d-input" type="url" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/…/export?format=csv" />
       <div class="d-hint">
         In Google Sheets → <strong style="color:var(--text)">File → Share → Publish to web</strong><br>
@@ -373,25 +122,25 @@
         <button class="d-btn primary" onclick="testAndConnect()">⚡ Test &amp; Connect</button>
         <button class="d-btn secondary" onclick="clearSheet()">Disconnect</button>
       </div>
-    </div>
+    </section>
 
     <!-- ── REFRESH ── -->
-    <div>
+    <section>
       <div class="d-section-title">Refresh Interval</div>
       <div class="d-range-wrap">
         <input class="d-range" type="range" id="refreshRange" min="10" max="120" step="5" value="30"
-          oninput="document.getElementById('refreshRangeVal').textContent=this.value+'s'" />
-        <div class="d-range-val" id="refreshRangeVal">30s</div>
+          oninput="document.getElementById('refreshRangeVal').textContent=this.value+'s'" aria-label="Refresh Interval" />
+        <div class="d-range-val" id="refreshRangeVal" aria-hidden="true">30s</div>
       </div>
       <div class="d-hint" style="margin-top:8px;">How often the leaderboard polls for new data (10s – 120s).</div>
       <div class="btn-row" style="margin-top:12px;">
         <button class="d-btn primary" onclick="applyRefreshInterval()">Apply</button>
         <button class="d-btn secondary" onclick="forceRefresh()">↻ Refresh Now</button>
       </div>
-    </div>
+    </section>
 
     <!-- ── DISPLAY ── -->
-    <div>
+    <section>
       <div class="d-section-title">Display Options</div>
       <div class="d-toggle-row" style="margin-bottom:16px;">
         <div>
@@ -413,20 +162,20 @@
           <span class="toggle-knob"></span>
         </label>
       </div>
-    </div>
+    </section>
 
     <!-- ── GOOGLE APPS SCRIPT ── -->
-    <div>
+    <section>
       <div class="d-section-title">Google Apps Script</div>
 
       <!-- badge row -->
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
         <div class="gas-badge">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="10" y1="13" x2="14" y2="13"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10" y1="9" x2="10.01" y2="9"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="10" y1="13" x2="14" y2="13"/><line x1="10" y1="17" x2="14" y2="17"/><line x1="10" y1="9" x2="10.01" y2="9"/></svg>
           For Private Sheets
         </div>
         <div class="gas-badge gas-badge-public">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
           Solves CORS Issues
         </div>
       </div>
@@ -468,7 +217,7 @@
         <div class="script-toolbar">
           <span class="script-lang">Google Apps Script · Code.gs</span>
           <button class="btn-copy" id="btnCopyGas" onclick="copyGasScript()">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
             Copy Script
           </button>
         </div>
@@ -476,7 +225,7 @@
       </div>
 
       <!-- web app url connect -->
-      <label style="display:block;font-family:var(--font-cond);font-size:12px;font-weight:600;letter-spacing:1px;color:var(--muted);margin-bottom:8px;">Web App URL (after deploying)</label>
+      <label for="gasWebAppUrl" style="display:block;font-family:var(--font-cond);font-size:12px;font-weight:600;letter-spacing:1px;color:var(--muted);margin-bottom:8px;">Web App URL (after deploying)</label>
       <input class="d-input" type="url" id="gasWebAppUrl" placeholder="https://script.google.com/macros/s/…/exec" />
 
       <div class="conn-status mock" id="gasConnStatus" style="margin-top:4px;margin-bottom:0;">
@@ -492,371 +241,17 @@
       <div class="d-hint" style="margin-top:12px;">
         <strong style="color:var(--text)">Note:</strong> If you update your sheet structure, redeploy the script as a new version under <em>Deploy → Manage deployments</em>.
       </div>
-    </div>
+    </section>
 
     <!-- ── DANGER ── -->
-    <div>
+    <section>
       <div class="d-section-title">Danger Zone</div>
       <button class="d-btn danger" style="width:100%;" onclick="resetAll()">Reset All Settings to Defaults</button>
-    </div>
+    </section>
 
   </div><!-- /drawer-body -->
-</div><!-- /drawer -->
+</aside><!-- /drawer -->
 
-<script>
-/* ══════════════════════════════════════════════════════════
-   GOOGLE APPS SCRIPT CODE
-══════════════════════════════════════════════════════════ */
-const GAS_SCRIPT_CODE =
-`// ── Brand Aid 2026 — Google Apps Script ──────────────────
-// 1. Open Google Sheet → Extensions → Apps Script
-// 2. Replace ALL existing code with this entire block
-// 3. Click Deploy → New deployment
-//    Type: Web app | Execute as: Me | Access: Anyone
-// 4. Copy the Web App URL → paste it in Settings above
-
-function doGet(e) {
-  try {
-    const ss    = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getActiveSheet();
-    const rows  = sheet.getDataRange().getValues();
-
-    // Build CSV — handles commas, quotes, newlines in cells
-    const csv = rows.map(row =>
-      row.map(cell => {
-        const s = String(cell).replace(/"/g, '""');
-        return (s.includes(',') || s.includes('"') || s.includes('\\n'))
-          ? '"' + s + '"' : s;
-      }).join(',')
-    ).join('\\n');
-
-    // Serve as plain text (CORS-open — any page can fetch it)
-    return ContentService
-      .createTextOutput(csv)
-      .setMimeType(ContentService.MimeType.TEXT);
-
-  } catch (err) {
-    // Return error as JSON so caller can surface it
-    return ContentService
-      .createTextOutput(JSON.stringify({ error: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}`;
-
-function iconCopy() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width:12px;height:12px"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>`;
-}
-function iconCheck() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" style="width:12px;height:12px"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
-}
-
-function copyGasScript() {
-  navigator.clipboard.writeText(GAS_SCRIPT_CODE).then(() => {
-    const btn = document.getElementById('btnCopyGas');
-    btn.classList.add('copied');
-    btn.innerHTML = iconCheck() + ' Copied!';
-    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = iconCopy() + ' Copy Script'; }, 2500);
-  }).catch(() => showToast('Copy failed — please select the code manually', 'error'));
-}
-
-/* ══════════════════════════════════════════════════════════
-   DRAWER
-══════════════════════════════════════════════════════════ */
-function openDrawer() {
-  const saved = localStorage.getItem('sheetUrl') || '';
-  const savedGas = localStorage.getItem('gasUrl') || '';
-  const savedInterval = parseInt(localStorage.getItem('refreshInterval') || '30');
-  document.getElementById('sheetUrl').value = saved;
-  document.getElementById('gasWebAppUrl').value = savedGas;
-  document.getElementById('refreshRange').value = savedInterval;
-  document.getElementById('refreshRangeVal').textContent = savedInterval + 's';
-  // Populate GAS script code
-  const pre = document.getElementById('gasScriptPre');
-  if (pre) pre.textContent = GAS_SCRIPT_CODE;
-  // Restore GAS status badge
-  if (savedGas) setGasConnStatus('ok', 'Web App connected · Live data active');
-  document.getElementById('drawer').classList.add('open');
-  document.getElementById('drawerOverlay').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeDrawer() {
-  document.getElementById('drawer').classList.remove('open');
-  document.getElementById('drawerOverlay').classList.remove('open');
-  document.body.style.overflow = '';
-}
-
-/* ══════════════════════════════════════════════════════════
-   TOAST
-══════════════════════════════════════════════════════════ */
-let toastTimer;
-function showToast(msg, type = 'info') {
-  const t = document.getElementById('toast');
-  t.className = 'toast ' + type;
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
-}
-
-/* ══════════════════════════════════════════════════════════
-   CONNECTION
-══════════════════════════════════════════════════════════ */
-function setConnStatus(state, msg) {
-  const el = document.getElementById('connStatus');
-  el.className = 'conn-status ' + state;
-  document.getElementById('connStatusText').textContent = msg;
-  document.getElementById('btnSettings').classList.toggle('connected', state === 'ok');
-}
-
-async function testAndConnect() {
-  const url = document.getElementById('sheetUrl').value.trim();
-  if (!url) { showToast('Please enter a Google Sheet URL', 'error'); return; }
-  setConnStatus('testing', 'Testing connection…');
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    if (text.split('\n').length < 2) throw new Error('Response does not appear to be a CSV');
-    localStorage.setItem('sheetUrl', url);
-    currentSheetUrl = url;
-    setConnStatus('ok', 'Connected · Live data active');
-    showToast('✓ Sheet connected — live data active!', 'success');
-    refresh();
-  } catch (err) {
-    setConnStatus('error', 'Failed: ' + err.message);
-    showToast('Connection failed: ' + err.message, 'error');
-  }
-}
-
-function clearSheet() {
-  localStorage.removeItem('sheetUrl');
-  currentSheetUrl = null;
-  document.getElementById('sheetUrl').value = '';
-  setConnStatus('mock', 'Using mock data');
-  showToast('Disconnected — showing mock data', 'info');
-  refresh();
-}
-
-/* ── GAS WEB APP CONNECT ── */
-function setGasConnStatus(state, msg) {
-  const el = document.getElementById('gasConnStatus');
-  if (!el) return;
-  el.className = 'conn-status ' + state;
-  document.getElementById('gasConnStatusText').textContent = msg;
-}
-
-async function testAndConnectGas() {
-  const url = document.getElementById('gasWebAppUrl').value.trim();
-  if (!url) { showToast('Please paste your Apps Script Web App URL', 'error'); return; }
-  if (!url.includes('script.google.com')) {
-    showToast('URL should start with script.google.com/macros/…', 'error'); return;
-  }
-  setGasConnStatus('testing', 'Testing Web App…');
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    // Check it looks like CSV (has commas + newlines)
-    if (!text.includes(',')) throw new Error('Response does not look like a CSV — check the script is deployed correctly');
-    localStorage.setItem('gasUrl', url);
-    currentSheetUrl = url;   // use GAS URL as the data source
-    localStorage.setItem('sheetUrl', url);
-    document.getElementById('sheetUrl').value = url; // mirror into CSV field
-    setGasConnStatus('ok', 'Web App connected · Live data active');
-    setConnStatus('ok', 'Connected via Apps Script');
-    document.getElementById('btnSettings').classList.add('connected');
-    showToast('✓ Apps Script connected — live data active!', 'success');
-    refresh();
-  } catch (err) {
-    setGasConnStatus('error', 'Failed: ' + err.message);
-    showToast('Connection failed: ' + err.message, 'error');
-  }
-}
-
-function clearGas() {
-  localStorage.removeItem('gasUrl');
-  document.getElementById('gasWebAppUrl').value = '';
-  setGasConnStatus('mock', 'Not connected');
-  // Only fall back to mock if CSV URL is also empty
-  if (!localStorage.getItem('sheetUrl')) {
-    currentSheetUrl = null;
-    setConnStatus('mock', 'Using mock data');
-    document.getElementById('btnSettings').classList.remove('connected');
-    refresh();
-  }
-  showToast('Apps Script URL cleared', 'info');
-}
-
-/* ══════════════════════════════════════════════════════════
-   REFRESH CONTROL
-══════════════════════════════════════════════════════════ */
-let pollTimer;
-function applyRefreshInterval() {
-  const val = parseInt(document.getElementById('refreshRange').value);
-  localStorage.setItem('refreshInterval', val);
-  currentInterval = val;
-  clearInterval(pollTimer);
-  pollTimer = setInterval(refresh, val * 1000);
-  showToast('Refresh interval set to ' + val + 's', 'info');
-}
-
-function forceRefresh() {
-  showToast('Refreshing…', 'info');
-  refresh();
-}
-
-function resetAll() {
-  if (!confirm('Reset all settings to defaults?')) return;
-  localStorage.removeItem('sheetUrl');
-  localStorage.removeItem('refreshInterval');
-  localStorage.removeItem('gasUrl');
-  currentSheetUrl = null; currentInterval = 30;
-  document.getElementById('sheetUrl').value = '';
-  document.getElementById('gasWebAppUrl').value = '';
-  document.getElementById('refreshRange').value = 30;
-  document.getElementById('refreshRangeVal').textContent = '30s';
-  document.getElementById('toggleTicker').checked = true;
-  document.getElementById('toggleAnalytics').checked = true;
-  document.querySelector('.ticker-bar').style.display = '';
-  document.querySelector('.bottom-panel').style.display = '';
-  setConnStatus('mock', 'Using mock data');
-  setGasConnStatus('mock', 'Not connected');
-  document.getElementById('btnSettings').classList.remove('connected');
-  clearInterval(pollTimer);
-  pollTimer = setInterval(refresh, 30000);
-  showToast('Settings reset to defaults', 'info');
-  refresh();
-}
-
-/* ══════════════════════════════════════════════════════════
-   DATA
-══════════════════════════════════════════════════════════ */
-let currentSheetUrl = localStorage.getItem('sheetUrl') || null;
-let currentInterval = parseInt(localStorage.getItem('refreshInterval') || '30');
-
-const MOCK_CSV = `Teams,Comp1,Comp2,Comp3,Comp4,Comp5,Comp6,Comp7,Comp8
-BBA,5,,,,,,,
-BTECH,6,,,,,,,
-BCH,9,,,,,,,
-MBA,4,,,,,,,
-LBS,6,,,,,,,
-MTECH,6,,,,,,,
-DOT,7,,,,,,,
-BCA,8,,,,,,,`;
-
-function parseCSV(csvString) {
-  const { data } = Papa.parse(csvString.trim(), { header: true, dynamicTyping: true, skipEmptyLines: true });
-  return data.map(row => {
-    const team = row.Teams || row.teams || Object.values(row)[0];
-    const cols = Object.keys(row).filter(k => !['teams','Teams'].includes(k));
-    const total = cols.reduce((s, k) => s + (Number(row[k]) || 0), 0);
-    return { team, total };
-  }).filter(d => d.team).sort((a, b) => b.total - a.total);
-}
-
-async function fetchData() {
-  if (currentSheetUrl) {
-    try {
-      const res = await fetch(currentSheetUrl);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      setConnStatus('ok', 'Connected · Live data active');
-      return parseCSV(await res.text());
-    } catch (e) {
-      setConnStatus('error', 'Fetch error — using mock');
-    }
-  }
-  return parseCSV(MOCK_CSV);
-}
-
-/* ══════════════════════════════════════════════════════════
-   RENDER
-══════════════════════════════════════════════════════════ */
-let prevRanks = {}, chartInstance = null, countdown = currentInterval;
-const MEDALS = ['🥇','🥈','🥉'], RANK_CLASS = ['rank-1','rank-2','rank-3'], RANK_LABELS = ['1ST PLACE','2ND PLACE','3RD PLACE'];
-
-function renderPodium(data) {
-  const podium = document.getElementById('podium');
-  const leader = data[0]?.total || 1;
-  podium.innerHTML = '';
-  [1,0,2].forEach(i => {
-    const d = data[i]; if (!d) return;
-    const card = document.createElement('div');
-    card.className = `podium-card ${RANK_CLASS[i]}`;
-    card.innerHTML = `<span class="podium-crown">${MEDALS[i]}</span><div class="podium-rank-num">${RANK_LABELS[i]}</div><div class="podium-team">${d.team}</div><div class="podium-score">${d.total}</div><div class="podium-pts-label">Points</div><div class="podium-bar-wrap"><div class="podium-bar" style="width:0%"></div></div>`;
-    podium.appendChild(card);
-    requestAnimationFrame(() => requestAnimationFrame(() => { card.querySelector('.podium-bar').style.width = Math.round(d.total/leader*100)+'%'; }));
-  });
-}
-
-function renderList(data) {
-  const table = document.getElementById('lbTable');
-  const leader = data[0]?.total || 1;
-  const newRanks = {}; data.forEach((d,i) => newRanks[d.team] = i+1);
-  table.innerHTML = '';
-  data.slice(3).forEach((d, idx) => {
-    const rank = idx+4, prevRank = prevRanks[d.team];
-    let chg = '';
-    if (prevRank && prevRank !== rank) {
-      const diff = prevRank - rank;
-      chg = `<span class="lb-change ${diff>0?'up':'down'}">${diff>0?'▲':'▼'} ${Math.abs(diff)}</span>`;
-    }
-    const row = document.createElement('div');
-    row.className = 'lb-row entering'; row.style.animationDelay = `${idx*.06}s`;
-    row.innerHTML = `<div class="lb-rank">${rank}</div><div class="lb-info"><div class="lb-team">${d.team}</div><div class="lb-progress-wrap"><div class="lb-progress-bar" style="width:0%"></div></div></div>${chg}<div class="lb-score-wrap"><div class="lb-score">${d.total}</div><div class="lb-pts-lbl">PTS</div></div>`;
-    table.appendChild(row);
-    requestAnimationFrame(() => requestAnimationFrame(() => { row.querySelector('.lb-progress-bar').style.width = Math.round(d.total/leader*100)+'%'; }));
-  });
-  prevRanks = newRanks;
-}
-
-function renderChart(data) {
-  const ctx = document.getElementById('barChart').getContext('2d');
-  const labels = data.map(d=>d.team), vals = data.map(d=>d.total);
-  const palette = ['#f5c542','#b0bec5','#cd7f32','#00e5ff','#7c83fd','#ff6b6b','#69eacb','#ffc0cb'];
-  if (chartInstance) { chartInstance.data.labels=labels; chartInstance.data.datasets[0].data=vals; chartInstance.update('active'); return; }
-  Chart.defaults.color='#5a6782'; Chart.defaults.font.family="'Barlow Condensed', sans-serif";
-  chartInstance = new Chart(ctx, {
-    type:'bar', data:{ labels, datasets:[{ label:'Total Points', data:vals, backgroundColor:palette, borderRadius:6, borderSkipped:false }]},
-    options:{ responsive:true, maintainAspectRatio:false, animation:{duration:800,easing:'easeInOutQuart'},
-      plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#0d1220',borderColor:'rgba(0,229,255,.25)',borderWidth:1,padding:12}},
-      scales:{ x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{font:{size:13,weight:'700'},color:'#5a6782'}}, y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{font:{size:12},color:'#5a6782'},beginAtZero:true}}}
-  });
-}
-
-function renderStats(data) {
-  const total = data.reduce((s,d)=>s+d.total,0);
-  document.getElementById('statsGrid').innerHTML = [
-    {val:data.length,lbl:'Teams Competing'},{val:data[0]?.total||0,lbl:'Highest Score'},
-    {val:total,lbl:'Total Points'},{val:data.length?Math.round(total/data.length):0,lbl:'Average Score'},
-  ].map(s=>`<div class="stat-item"><div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>`).join('');
-}
-
-function renderTicker(data) {
-  const items = data.map((d,i)=>`<span class="ticker-item">#${i+1} ${d.team}<span>${d.total} PTS</span></span>`).join('');
-  document.getElementById('tickerInner').innerHTML = items + items;
-}
-
-let cdInterval;
-function startCountdown() {
-  clearInterval(cdInterval); countdown = currentInterval;
-  const el = document.getElementById('refreshTimer'); el.textContent = countdown+'s';
-  cdInterval = setInterval(()=>{ countdown--; el.textContent=countdown+'s'; if(countdown<=0)clearInterval(cdInterval); },1000);
-}
-
-async function refresh() {
-  const data = await fetchData();
-  renderPodium(data); renderList(data); renderChart(data); renderStats(data); renderTicker(data); startCountdown();
-}
-
-window.addEventListener('load', async () => {
-  if (currentSheetUrl) setConnStatus('ok', 'Connected · Live data active');
-  const savedGas = localStorage.getItem('gasUrl');
-  if (savedGas) setGasConnStatus('ok', 'Web App connected · Live data active');
-  await refresh();
-  setTimeout(()=>{ document.getElementById('loadingOverlay').classList.add('hidden'); },900);
-  pollTimer = setInterval(refresh, currentInterval * 1000);
-});
-</script>
+<script src="app.js"></script>
 </body>
 </html>
